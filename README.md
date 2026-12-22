@@ -6,3 +6,4 @@ Giochi didattici di matematica con correzione passo passo (prof. Lorenzo Diaco, 
 - Equazioni lineari di primo grado: `lineari/index.html`
 
 Le pagine non raccolgono dati: punteggi e nome restano salvati solo sul dispositivo di chi gioca.
+
