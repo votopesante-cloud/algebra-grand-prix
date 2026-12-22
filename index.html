@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algebra Grand Prix</title>
+<meta name="claude:search" content="Gioco didattico sulle equazioni fratte in modalità guidata: in sei manche lo studente scompone i denominatori, scrive le condizioni di esistenza, trova il m.c.m., toglie i denominatori, risolve e decide se la soluzione è accettabile. Ogni passaggio viene controllato e gli errori tipici vengono spiegati. Tema da gran premio automobilistico con cordoli rossi e bianchi, punteggio su 30 e voto finale.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:#1b1f24;--panel:light-dark(#ffffff,#262b33);--ink:light-dark(#15181c,#eef1f5);--soft:light-dark(#5d6672,#a3acb8);--line:light-dark(#e3e6ea,#3a414b);--key:light-dark(#f0f2f5,#323843);--red:#e10600;--redt:light-dark(#c10500,#ff5a52);--ok:light-dark(#11804a,#4fd28c);--yel:#ffcc00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:900}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.kerb{height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 28px,#fff 28px 56px)}
+header{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 12px;color:#fff;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,50px);font-style:italic;letter-spacing:-.5px}
+header p{margin:2px 0 0;color:#c9cfd6}
+.tot{display:flex;gap:10px}
+.tot div{background:#2b3038;border-radius:12px;padding:4px 14px;text-align:center;min-width:86px}
+.tot b{display:block;font-size:28px;font-weight:900;color:var(--yel);line-height:1.15}
+.tot span{font-size:13px;color:#c9cfd6}
+.track{max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 14px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.track button{position:relative;min-height:54px;border:0;border-radius:10px;background:#2b3038;color:#fff;padding:4px 2px;font-weight:700;font-size:14px;line-height:1.15}
+.track button b{display:block;font-size:16px;color:var(--yel)}
+.track button.cur{background:var(--red)}
+.track button.cur b{color:#fff}
+.track svg{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:38px;height:18px}
+</style>
+<div class="kerb"></div>
+<header>
+  <div>
+    <h1>Algebra Grand Prix</h1>
+    <p>Equazioni fratte · modalità guidata</p>
+  </div>
+  <div class="tot">
+    <div><b id="tPts">0</b><span>punti su 30</span></div>
+    <div><b id="tVote">–</b><span>voto</span></div>
+  </div>
+</header>
+<nav class="track" id="track" aria-label="Manche"></nav>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--panel);border-radius:16px;padding:18px clamp(14px,3vw,28px) 22px}
+.sheet h2{font-size:clamp(24px,4vw,32px)}
+.sub{color:var(--soft);margin:2px 0 10px}
+.eqbox{font-size:clamp(19px,3.6vw,26px);overflow-x:auto;padding:10px 0 12px;border-bottom:2px solid var(--line)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.steps span{border-radius:99px;padding:3px 11px;font-size:14px;font-weight:700;background:var(--key);color:var(--soft)}
+.steps span.on{background:var(--red);color:#fff}
+.steps span.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+#log{list-style:none;margin:0;padding:0}
+#log li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 0;border-bottom:1px dashed var(--line)}
+#log .m{font-weight:900;font-size:19px;text-align:center}
+#log .lab{font-size:13px;color:var(--soft);font-weight:700}
+#log .eq{font-size:19px;overflow-x:auto}
+#log li.ok .m{color:var(--ok)}
+#log li.bad .m{color:var(--redt)}
+#log li.bad .eq{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--redt)}
+#log .note{grid-column:2;font-weight:700;font-size:15px;color:var(--redt)}
+#log li.ok .note{color:var(--ok)}
+</style>
+<main>
+<section class="sheet" aria-label="Manche in corso">
+  <h2 id="mTitle">Manche</h2>
+  <p class="sub" id="mSub"></p>
+  <div class="eqbox" id="eqbox"></div>
+  <div class="steps" id="steps"></div>
+  <ol id="log"></ol>
+
+<style>
+#dens{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+#dens button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 12px;font-size:18px}
+#dens button.act{border-color:var(--red)}
+#dens button.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--panel))}
+.write{margin-top:10px;border:2px solid var(--red);border-radius:14px;padding:8px 12px}
+.write label{font-size:14px;color:var(--soft);font-weight:700;display:block}
+.row{display:flex;align-items:center;gap:8px}
+.row .pre{font-size:19px;white-space:nowrap}
+#line{flex:1;width:100%;font:600 20px/1.4 "Titillium Web",sans-serif;border:0;background:transparent;color:var(--ink);padding:6px 0;outline:none}
+#prev{min-height:32px;font-size:19px;overflow-x:auto}
+#prev.err{color:var(--soft);font-size:15px}
+#msg{min-height:24px;font-weight:700;margin:8px 2px 0}
+#msg.bad{color:var(--redt)}#msg.ok{color:var(--ok)}#msg.info{color:var(--soft)}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.pad button{min-height:46px;border:0;border-radius:10px;background:var(--key);color:var(--ink);font-size:20px;font-weight:700}
+.pad button.x{color:var(--redt)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:48px;border-radius:12px;padding:0 16px;font-weight:700;border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.acts button.main{background:var(--red);border-color:var(--red);color:#fff;flex:1 1 180px}
+#hint{margin-top:10px;background:color-mix(in srgb,var(--yel) 30%,transparent);border-radius:10px;padding:8px 12px;font-weight:700}
+#hint:empty{display:none}
+#choice{display:none;gap:8px;flex-direction:column;margin-top:12px}
+#choice.show{display:flex}
+#choice p{margin:0;font-weight:700;font-size:18px}
+#choice button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;font-size:17px;text-align:left;padding:6px 14px}
+</style>
+  <div id="work">
+    <div id="dens"></div>
+    <div class="write">
+      <label for="line" id="lab">Prossimo passaggio</label>
+      <div class="row"><span class="pre" id="pre"></span><input id="line" autocomplete="off" spellcheck="false" inputmode="none"></div>
+      <div id="prev" aria-live="polite"></div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="pad" id="pad"></div>
+    <div class="acts">
+      <button class="main" id="check">Verifica</button>
+      <button id="already">Già scomposto</button>
+      <button id="hintBtn">Aiuto</button>
+      <button id="kbd">Tastiera</button>
+    </div>
+    <div id="hint"></div>
+  </div>
+  <div id="choice">
+    <p id="choiceQ">La soluzione è accettabile?</p>
+    <button id="yes">Sì, è accettabile</button>
+    <button id="no">No, non è accettabile: l'equazione è impossibile</button>
+    <div id="msg2" style="font-weight:700;color:var(--redt)"></div>
+  </div>
+
+<style>
+#done{display:none;margin-top:14px;border-radius:14px;overflow:hidden;border:2px solid var(--ink)}
+#done.show{display:block}
+.flag{height:16px;background:conic-gradient(var(--ink) 25%,var(--panel) 0 50%,var(--ink) 0 75%,var(--panel) 0) 0 0/16px 16px}
+.dbody{padding:14px 16px}
+.dbody h3{font-size:28px}
+.big{font-size:52px;font-weight:900;color:var(--red);line-height:1}
+.bars{display:grid;gap:6px;margin:10px 0}
+.bar{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--key);overflow:hidden}
+.bar i u{display:block;height:100%;background:var(--ok)}
+</style>
+  <div id="done">
+    <div class="flag"></div>
+    <div class="dbody">
+      <h3 id="dTitle">Manche completata</h3>
+      <div class="big" id="dPts">0/5</div>
+      <div class="bars" id="dBars"></div>
+      <div class="acts"><button class="main" id="next">Prossima manche</button><button id="again">Rifai la manche</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+aside{display:grid;gap:14px}
+.card{background:var(--panel);border-radius:16px;padding:14px 16px}
+.card h3{font-size:21px;margin-bottom:6px}
+.card input{width:100%;min-height:44px;font:16px "Titillium Web",sans-serif;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:transparent;color:var(--ink)}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:3px 0}
+.small{font-size:13px;color:var(--soft);margin:6px 0 0}
+#final{display:none}
+#final.show{display:block}
+#final .big{font-size:44px}
+</style>
+<aside>
+  <div class="card">
+    <h3>Pilota</h3>
+    <input id="pilot" placeholder="Nome, cognome e classe" autocomplete="off">
+    <p class="small">Alla fine mostra al prof la schermata con il tuo punteggio.</p>
+    <p class="small"><a href="lineari/" style="color:inherit">Allenati anche con le equazioni lineari</a></p>
+  </div>
+  <div class="card" id="final">
+    <h3>Traguardo!</h3>
+    <div id="fName" style="font-weight:700"></div>
+    <div class="big" id="fPts">0/30</div>
+    <div id="fVote" style="font-weight:700"></div>
+    <div id="fTime" class="small"></div>
+  </div>
+  <div class="card">
+    <h3>Punteggio</h3>
+    <ul>
+      <li>Manche 1: 0,5 per ogni fase di ogni gruppo, +0,5 se tutto giusto.</li>
+      <li>Manche 2–6: 1 punto per scomposizione, C.E., m.c.m. con denominatori, calcoli, soluzione e accettabilità.</li>
+      <li>Un errore in una fase: mezzo punto. Due o più: zero. Chiedere aiuto conta come un errore.</li>
+    </ul>
+  </div>
+</aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+//CORE-START
+const bg=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a||1n};
+const Q=(n,d=1n)=>{n=BigInt(n);d=BigInt(d);if(d===0n)throw{k:'div0'};if(d<0n){n=-n;d=-d}const g=bg(n,d);return{n:n/g,d:d/g}};
+const O=Q(0),I=Q(1);
+const qa=(a,b)=>Q(a.n*b.d+b.n*a.d,a.d*b.d),qs=(a,b)=>Q(a.n*b.d-b.n*a.d,a.d*b.d),qm=(a,b)=>Q(a.n*b.n,a.d*b.d);
+const qd=(a,b)=>{if(b.n===0n)throw{k:'div0'};return Q(a.n*b.d,a.d*b.n)},qz=a=>a.n===0n,qe=(a,b)=>a.n===b.n&&a.d===b.d,qneg=a=>Q(-a.n,a.d);
+const qpow=(a,k)=>{let r=I;for(let i=0;i<k;i++)r=qm(r,a);return r};
+const qstr=a=>(a.n<0n?'−':'')+(a.n<0n?-a.n:a.n)+(a.d===1n?'':'/'+a.d);
+const pt=p=>{p=p.slice();while(p.length>1&&qz(p[p.length-1]))p.pop();return p.length?p:[O]};
+const pa=(p,q)=>pt(Array.from({length:Math.max(p.length,q.length)},(_,i)=>qa(p[i]||O,q[i]||O)));
+const pneg=p=>p.map(qneg),ps=(p,q)=>pa(p,pneg(q));
+const pm=(p,q)=>{const r=Array(p.length+q.length-1).fill(O);p.forEach((a,i)=>q.forEach((b,j)=>{r[i+j]=qa(r[i+j],qm(a,b))}));return pt(r)};
+const pdeg=p=>{p=pt(p);return p.length===1&&qz(p[0])?-1:p.length-1};
+const pe=(p,q)=>pdeg(ps(p,q))<0;
+const pev=(p,x)=>p.reduceRight((acc,c)=>qa(qm(acc,x),c),O);
+const psc=(p,c)=>pt(p.map(a=>qm(a,c)));
+
+function tokens(s){
+  s=s.replace(/[·×*]/g,'*').replace(/[:÷]/g,'/').replace(/[−–]/g,'-').replace(/X/g,'x').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,'');
+  const t=[];let i=0;
+  while(i<s.length){const c=s[i];
+    if(/[0-9]/.test(c)){let j=i;while(j<s.length&&/[0-9]/.test(s[j]))j++;
+      if((s[j]===','||s[j]==='.')&&/[0-9]/.test(s[j+1]||'')){j++;while(j<s.length&&/[0-9]/.test(s[j]))j++}
+      t.push({k:'n',v:s.slice(i,j).replace('.',',')});i=j;continue}
+    if('x+-*/()=^'.includes(c)){t.push({k:c});i++;continue}
+    throw{k:'char'}}
+  return t}
+function parseSide(t){let p=0;const pk=()=>t[p]&&t[p].k;
+  const prim=()=>{const k=pk();
+    if(k==='n'){const raw=t[p++].v;const [a,f='']=raw.split(',');return{t:'num',raw,v:Q(BigInt(a+f),10n**BigInt(f.length))}}
+    if(k==='x'){p++;return{t:'x'}}
+    if(k==='('){p++;const e=expr();if(pk()!==')')throw{k:'par'};p++;return{t:'par',e}}
+    throw{k:'syn'}};
+  const pw=()=>{let b=prim();while(pk()==='^'){p++;if(pk()!=='n'||t[p].v.includes(','))throw{k:'exp'};const k=parseInt(t[p++].v,10);if(k>6)throw{k:'exp'};b={t:'pow',l:b,k}}return b};
+  const un=()=>{if(pk()==='-'){p++;return{t:'neg',e:un()}}if(pk()==='+'){p++;return un()}return pw()};
+  const term=()=>{let l=un();
+    for(;;){const k=pk();
+      if(k==='*'||k==='/'){p++;const r=un();l={t:k==='*'?'mul':'div',l,r}}
+      else if(k==='x'||k==='('||k==='n'){const r=pw();l={t:'mul',l,r,imp:1}}
+      else return l}};
+  const expr=()=>{let l=term();while(pk()==='+'||pk()==='-'){const k=t[p++].k;const r=term();l={t:k==='+'?'add':'sub',l,r}}return l};
+  if(!t.length)throw{k:'empty'};
+  const e=expr();if(p<t.length)throw{k:t[p].k===')'?'par':'syn'};return e}
+function parseExpr(s){const t=tokens(s);if(t.some(x=>x.k==='='))throw{k:'noeqhere'};return parseSide(t)}
+const strip=n=>n.t==='par'?n.e:n;
+function tex(n){switch(n.t){
+  case'num':return n.raw.replace(',','{,}');case'x':return'x';case'par':return'\\left('+tex(n.e)+'\\right)';
+  case'pow':return tex(n.l)+'^{'+n.k+'}';
+  case'neg':return'-'+tex(n.e);case'add':return tex(n.l)+'+'+tex(n.r);case'sub':return tex(n.l)+'-'+tex(n.r);
+  case'mul':return tex(n.l)+(n.imp&&n.r.t!=='num'?'':'\\cdot ')+tex(n.r);
+  case'div':return'\\frac{'+tex(strip(n.l))+'}{'+tex(strip(n.r))+'}'}}
+const SUP={2:'²',3:'³'};
+function txt(n){switch(n.t){
+  case'num':return n.raw;case'x':return'x';case'par':return'('+txt(n.e)+')';case'pow':return txt(n.l)+(SUP[n.k]||'^'+n.k);
+  case'neg':return'−'+txt(n.e);case'add':return txt(n.l)+' + '+txt(n.r);case'sub':return txt(n.l)+' − '+txt(n.r);
+  case'mul':return txt(n.l)+(n.imp&&n.r.t!=='num'?'':'·')+txt(n.r);case'div':return txt(n.l)+'/'+txt(n.r)}}
+function evq(n,x){switch(n.t){
+  case'num':return n.v;case'x':return x;case'par':return evq(n.e,x);case'neg':return qneg(evq(n.e,x));
+  case'add':return qa(evq(n.l,x),evq(n.r,x));case'sub':return qs(evq(n.l,x),evq(n.r,x));
+  case'mul':return qm(evq(n.l,x),evq(n.r,x));case'div':return qd(evq(n.l,x),evq(n.r,x));case'pow':return qpow(evq(n.l,x),n.k)}}
+function topoly(n){switch(n.t){
+  case'num':return[n.v];case'x':return[O,I];case'par':return topoly(n.e);
+  case'neg':{const a=topoly(n.e);return a&&pneg(a)}
+  case'add':case'sub':case'mul':{const a=topoly(n.l),b=topoly(n.r);if(!a||!b)return null;return n.t==='add'?pa(a,b):n.t==='sub'?ps(a,b):pm(a,b)}
+  case'div':{const r=topoly(n.r);if(!r||pdeg(r)>0)return null;const l=topoly(n.l);if(!l)return null;if(pdeg(r)<0)throw{k:'div0'};return l.map(c=>qd(c,r[0]))}
+  case'pow':{const b=topoly(n.l);if(!b)return null;let r=[I];for(let i=0;i<n.k;i++)r=pm(r,b);return r}}}
+const has=(n,f)=>!!n&&(f(n)||['e','l','r'].some(k=>n[k]&&has(n[k],f)));
+function parseEq(s){
+  const t=tokens(s);const c=t.filter(x=>x.k==='=').length;
+  if(c===0)throw{k:'noeq'};if(c>1)throw{k:'manyeq'};
+  const i=t.findIndex(x=>x.k==='=');
+  const l=parseSide(t.slice(0,i)),r=parseSide(t.slice(i+1));
+  return{l,r,tex:tex(l)+'='+tex(r),src:s}}
+const PTS=[Q(7,3),Q(-11,5),Q(13,4),Q(17,7),Q(-19,6),Q(23,9),Q(5,11),Q(-29,8)];
+const sv=eq=>PTS.map(x=>qs(evq(eq.l,x),evq(eq.r,x)));
+const se=a=>PTS.map(x=>evq(a,x));
+function prop(a,b){const i=b.findIndex(v=>!qz(v));if(i<0)return a.every(qz)?I:null;const c=qd(a[i],b[i]);if(qz(c))return null;return a.every((v,j)=>qe(v,qm(c,b[j])))?c:null}
+const content=p=>{if(!p.every(c=>c.d===1n))return 1n;return p.reduce((g,c)=>bg(g,c.n),0n)||1n};
+function ratRoot(p){p=pt(p);const L=p.reduce((l,c)=>l*c.d/bg(l,c.d),1n);const a=p.map(c=>c.n*(L/c.d));
+  if(a[0]===0n)return O;const dv=n=>{n=n<0n?-n:n;const r=[];for(let i=1n;i<=n&&i<=500n;i++)if(n%i===0n)r.push(i);return r};
+  for(const u of dv(a[0]))for(const v of dv(a[a.length-1]))for(const s of[1n,-1n]){const x=Q(s*u,v);if(qz(pev(p,x)))return x}return null}
+const isMono=p=>pt(p).filter(c=>!qz(c)).length<=1;
+function needsF(p){const d=pdeg(p);if(d<=0||isMono(p))return false;if(content(p)>1n)return true;return d>=2&&ratRoot(p)!==null}
+const flat=n=>n.t==='mul'?[...flat(n.l),...flat(n.r)]:[n];
+function factorIssue(a){
+  const fs=flat(a);
+  for(const f of fs){
+    const b=f.t==='pow'?f.l:f;
+    if(b.t==='num'||b.t==='x')continue;
+    if(b.t==='add'||b.t==='sub')return'Non è ancora scritto come prodotto di fattori.';
+    if(b.t==='neg')continue;
+    if(b.t!=='par')return'Scrivi la scomposizione come prodotto di fattori, ognuno tra parentesi.';
+    const p=topoly(b.e);if(!p)return'Non servono frazioni nella scomposizione.';
+    const d=pdeg(p),g=content(p);
+    if(d>=1&&!isMono(p)&&g>1n)return'Dentro '+txt(b)+' puoi ancora raccogliere '+g+'.';
+    if(d>=2&&!isMono(p)&&ratRoot(p)!==null)return'Il fattore '+txt(b)+' si può ancora scomporre.';
+  }
+  return null}
+const rootFactor=r=>qz(r)?'x':r.n>0n?'x − '+qstr(r):'x + '+qstr(qneg(r));
+function parseCE(s){
+  s=s.replace(/[−–]/g,'-').replace(/\+-|±/g,'±').replace(/x/gi,'').replace(/≠|!=|=/g,'').replace(/\s+/g,'');
+  const parts=s.split(/[;,]|e/).filter(Boolean);if(!parts.length)throw{k:'empty'};
+  const out=[];
+  for(const p of parts){const pm_=p.startsWith('±');const a=parseExpr(pm_?p.slice(1):p);const po=topoly(a);
+    if(!po||pdeg(po)>0)throw{k:'cenum'};const v=po[0];out.push(v);if(pm_)out.push(qneg(v))}
+  return out}
+const inSet=(v,arr)=>arr.some(w=>qe(v,w));
+function checkCE(s,ce){
+  const got=parseCE(s);const exp=ce.map(v=>Q(v));
+  const miss=exp.filter(v=>!inSet(v,got)),extra=got.filter(v=>!inSet(v,exp));
+  if(!miss.length&&!extra.length)return null;
+  const sw=miss.find(v=>inSet(qneg(v),extra));
+  if(sw)return'Attenzione ai segni: '+rootFactor(sw)+' = 0 quando x = '+qstr(sw)+'.';
+  if(extra.length)return'x = '+qstr(extra[0])+' non annulla nessun denominatore.';
+  return'Manca il valore che annulla il fattore '+rootFactor(miss[0])+'.'}
+function checkDen(src,den){
+  const A=parseExpr(src);const AP=topoly(A);const D=topoly(parseExpr(den));
+  if(!AP)return'Nella scomposizione non servono frazioni con la x.';
+  if(!pe(AP,D)){
+    if(pe(AP,pneg(D)))return'Attenzione ai segni: il tuo prodotto dà l\'opposto di '+den.replace(/\^2/g,'²').replace(/\^3/g,'³')+'.';
+    const c=pdeg(AP)===pdeg(D)?qd(AP[AP.length-1],D[D.length-1]):null;
+    if(c&&pe(AP,psc(D,c)))return'Il prodotto non torna: controlla il numero che hai raccolto.';
+    return'Se svolgi il prodotto non ritrovi il denominatore: ricontrolla la scomposizione.'}
+  return factorIssue(A)}
+function checkLcm(src,lcm,ce){
+  const AP=topoly(parseExpr(src)),L=topoly(parseExpr(lcm));
+  if(!AP)return'Il m.c.m. è un prodotto di fattori, senza frazioni con la x.';
+  if(pe(AP,L)||pe(AP,pneg(L)))return null;
+  if(pdeg(AP)===pdeg(L)){const c=qd(AP[AP.length-1],L[L.length-1]);
+    if(pe(AP,psc(L,c))){if(c.d===1n&&(c.n>1n||c.n<-1n))return'È un multiplo comune, ma non il minimo: il numero davanti è troppo grande.';return'Controlla il numero: deve essere il m.c.m. dei coefficienti numerici.'}}
+  for(const r of ce){if(!qz(pev(AP,Q(r))))return'Manca il fattore '+rootFactor(Q(r))+'.'}
+  if(pdeg(AP)>pdeg(L))return'Hai preso qualche fattore più volte del necessario: ogni fattore una sola volta, con l\'esponente più alto.';
+  return'Manca qualche fattore o un esponente: prendi ogni fattore con l\'esponente più alto.'}
+function terms(eq){const out=[];const walk=(n,s)=>{if(n.t==='add'){walk(n.l,s);walk(n.r,s)}else if(n.t==='sub'){walk(n.l,s);walk(n.r,-s)}else if(n.t==='neg'){walk(n.e,-s)}else out.push({n,s})};walk(eq.l,1);walk(eq.r,-1);return out}
+const polyEq=eq=>{const l=topoly(eq.l),r=topoly(eq.r);return l&&r?{l,r}:null};
+function checkNoDen(src,orig,lcm){
+  const N=parseEq(src);const P=polyEq(N);
+  if(!P)return{err:'In questa fase devi togliere i denominatori: moltiplica ogni termine per il m.c.m.'};
+  const M=parseExpr(lcm),Mv=se(M),D0=sv(orig);
+  const E=D0.map((v,i)=>qm(v,Mv[i]));const S=sv(N);
+  if(prop(S,E))return{ok:1,N};
+  for(const {n,s} of terms(orig)){
+    const tv=se(n).map((v,i)=>qm(qm(v,Mv[i]),Q(s)));
+    const nv=(n.t==='div'?se(n.l):se(n)).map(v=>qm(v,Q(s)));
+    if(prop(S,E.map((v,i)=>qa(qs(v,tv[i]),nv[i]))))return{err:'Hai dimenticato di moltiplicare il termine '+txt(n)+': ogni numeratore va moltiplicato per m.c.m. diviso il suo denominatore.',N};
+    if(s<0&&prop(S,E.map((v,i)=>qs(v,qm(tv[i],Q(2))))))return{err:'Attenzione al meno davanti a '+txt(n)+': cambia il segno di tutto il numeratore.',N};
+  }
+  const neg=terms(orig).find(({n,s})=>s<0&&n.t==='div'&&(strip(n.l).t==='add'||strip(n.l).t==='sub'||strip(n.l).t==='mul'));
+  return{err:'Non è l\'equazione che si ottiene moltiplicando per il m.c.m.: ricontrolla il fattore che manca a ogni denominatore.'+(neg?' Occhio anche al meno davanti a '+txt(neg.n)+'.':''),N}}
+function lin(eq){const P=polyEq(eq);if(!P||pdeg(P.l)>1||pdeg(P.r)>1)return null;const g=(p,i)=>p[i]||O;const d=ps(P.l,P.r);
+  return{la:g(P.l,1),lb:g(P.l,0),ra:g(P.r,1),rb:g(P.r,0),da:g(d,1),db:g(d,0),one:!qz(g(d,1)),sol:qz(g(d,1))?null:qd(qneg(g(d,0)),g(d,1))}}
+function diag5(Pe,Ne){
+  const p=lin(Pe),n=lin(Ne),PP=polyEq(Pe),NP=polyEq(Ne);
+  if(p&&n){
+    if(p.one&&!n.one)return'Sono sparite le x: hai perso o sommato male un termine con la x.';
+    if(qz(p.lb)&&qz(p.ra)&&!qz(p.la)&&!qe(p.la,I)&&n.one){const a=p.la,b=p.rb;
+      if(qe(n.sol,qm(a,b)))return'Per togliere il coefficiente della x devi dividere entrambi i membri, non moltiplicare.';
+      if(qe(n.sol,qs(b,a)))return'Il numero davanti alla x non si toglie sottraendo: dividi entrambi i membri per quel numero.';
+      if(qe(n.sol,qd(a,b)))return'Hai diviso al contrario: è il termine noto che va diviso per il coefficiente della x.'}
+    if(p.one&&n.one&&qe(n.sol,qneg(p.sol)))return'Sembra un errore di segno: un termine che passa dall\'altra parte dell\'uguale cambia segno.'}
+  const par=e=>has(e.l,x=>x.t==='par')||has(e.r,x=>x.t==='par');
+  const sq=e=>has(e.l,x=>x.t==='pow'&&x.l.t==='par')||has(e.r,x=>x.t==='pow'&&x.l.t==='par');
+  if(sq(Pe)&&!sq(Ne))return'Controlla il quadrato del binomio: (a + b)² = a² + 2ab + b².';
+  if(par(Pe)&&!par(Ne))return'Controlla le moltiplicazioni con le parentesi: ogni termine per ogni termine, e un meno davanti cambia tutti i segni.';
+  if(PP&&NP&&pe(PP.l,NP.l))return'Il membro di sinistra va bene: l\'errore è a destra dell\'uguale.';
+  if(PP&&NP&&pe(PP.r,NP.r))return'Il membro di destra va bene: l\'errore è a sinistra dell\'uguale.';
+  if(p&&n&&n.one&&qe(p.da,n.da))return'I termini con la x tornano: ricontrolla i numeri senza x.';
+  if(p&&n&&n.one&&qe(p.db,n.db))return'I numeri senza x tornano: ricontrolla i termini con la x.';
+  return'Questo passaggio non è equivalente al precedente: ricontrolla i calcoli.'}
+const isNum=n=>n.t==='num'||(n.t==='neg'&&isNum(n.e))||(n.t==='div'&&isNum(strip(n.l))&&isNum(strip(n.r)))||(n.t==='par'&&isNum(n.e));
+const finalSide=eq=>eq.l.t==='x'&&isNum(eq.r)?eq.r:eq.r.t==='x'&&isNum(eq.l)?eq.l:null;
+function reduced(n){n=strip(n);if(n.t==='neg')return reduced(n.e);if(n.t==='num')return true;
+  if(n.t==='div'){let a=strip(n.l);const b=strip(n.r);if(a.t==='neg')a=strip(a.e);if(a.t==='num'&&b.t==='num'&&a.v.d===1n&&b.v.d===1n)return b.v.n!==1n&&bg(a.v.n,b.v.n)===1n}return false}
+function checkStep(src,prevSrc){
+  const N=parseEq(src),P=parseEq(prevSrc);
+  if(!polyEq(N))return{err:'Ormai i denominatori con la x sono spariti: non rimetterli.'};
+  if(N.tex===P.tex)return{info:'È uguale alla riga precedente: fai almeno un passaggio.'};
+  if(!prop(sv(N),sv(P)))return{err:diag5(P,N),N};
+  const f=finalSide(N);
+  if(f&&!reduced(f))return{ok:1,N,simp:1};
+  return{ok:1,N,final:!!f,sol:f?topoly(f)[0]:null}}
+const MSG={div0:'Non si può dividere per zero.',char:'C\'è un simbolo che non riconosco.',par:'Controlla le parentesi: ne manca una o ce n\'è una di troppo.',
+  syn:'La riga non è scritta bene: controlla i segni vicini tra loro.',empty:'Scrivi qualcosa prima di verificare.',exp:'L\'esponente deve essere un numero intero piccolo.',
+  noeq:'Ogni passaggio è un\'equazione: manca il segno =.',manyeq:'Scrivi un solo segno = per riga.',noeqhere:'Qui non serve il segno =.',cenum:'Nelle C.E. scrivi solo i valori esclusi, separati da virgola: per esempio 0, −3.'};
+//CORE-END
+
+const EX=[
+ {t:'Manche 1 – C.E. e m.c.m.',sub:'Per ogni gruppo scomponi i denominatori, scrivi le C.E. e trova il m.c.m. I numeratori non ci interessano.',
+  groups:[{lab:'a',dens:['6x','9x^2','4x'],lcm:'36x^2',ce:[0]},{lab:'b',dens:['x^2+3x','2x+6','5x'],lcm:'10x(x+3)',ce:[0,-3]},{lab:'c',dens:['x^2-9','3x-9','x^2+x-12'],lcm:'3(x-3)(x+3)(x+4)',ce:[3,-3,-4]}],
+  h:{1:'Cerca un fattore comune da raccogliere, una differenza di quadrati o un trinomio: due numeri con somma e prodotto giusti.',2:'Ogni fattore con la x va posto diverso da zero: x + 3 ≠ 0 vuol dire x ≠ −3.',3:'Prendi tutti i fattori, una volta sola, con l\'esponente più alto. Per i numeri fai il m.c.m. dei coefficienti.'}},
+ {t:'Manche 2 – denominatori monomi',eq:'(x+2)/(3x)-1/(2x)=7/6',dens:['3x','2x'],lcm:'6x',ce:[0],
+  h:{1:'3x e 2x sono monomi: sono già scomposti.',2:'L\'unico fattore con la x è x.',3:'Il m.c.m. tra 3, 2 e 6 è 6; poi aggiungi la x.',4:'Dividi 6x per ogni denominatore e moltiplica il risultato per il suo numeratore. Non dimenticare il termine a destra.',5:'Svolgi la parentesi, poi porta le x da una parte e i numeri dall\'altra.'}},
+ {t:'Manche 3 – raccoglimento',eq:'5/(x^2+2x)+1/x=2/(x+2)',dens:['x^2+2x','x','x+2'],lcm:'x(x+2)',ce:[0,-2],
+  h:{1:'In x² + 2x puoi raccogliere la x.',2:'I fattori con la x sono x e (x + 2).',3:'Uno dei denominatori contiene già tutti gli altri.',4:'Il primo numeratore resta 5, il secondo va moltiplicato per (x + 2), quello a destra per x.',5:'Svolgi, poi porta le x da una parte e i numeri dall\'altra.'}},
+ {t:'Manche 4 – attenti alla soluzione!',eq:'x/(x-3)-2/(x+3)=(x^2+9)/(x^2-9)',dens:['x-3','x+3','x^2-9'],lcm:'(x-3)(x+3)',ce:[3,-3],
+  h:{1:'x² − 9 è una differenza di quadrati.',2:'Ci sono due fattori con la x: tutti e due vanno posti diversi da zero.',3:'Il terzo denominatore contiene già gli altri due.',4:'x va moltiplicato per (x + 3) e −2 per (x − 3): attenzione al segno del −2.',5:'Gli x² si semplificano tra loro.'}},
+ {t:'Manche 5 – trinomio',eq:'(x+1)/(x-4)-(x-2)/(x+1)=(5x-1)/(x^2-3x-4)',dens:['x-4','x+1','x^2-3x-4'],lcm:'(x-4)(x+1)',ce:[4,-1],
+  h:{1:'x² − 3x − 4: cerca due numeri con somma −3 e prodotto −4.',2:'I fattori con la x sono (x − 4) e (x + 1).',3:'Il terzo denominatore contiene già gli altri due.',4:'(x + 1) va moltiplicato per (x + 1); il meno davanti alla seconda frazione cambia il segno di tutto (x − 2)(x − 4).',5:'Svolgi (x + 1)² e (x − 2)(x − 4): gli x² si semplificano.'}},
+ {t:'Manche 6 – la più difficile',eq:'3/(2x^2+8x+8)-1/(x^2-4)=4/(x^3+2x^2-4x-8)',dens:['2x^2+8x+8','x^2-4','x^3+2x^2-4x-8'],lcm:'2(x+2)^2(x-2)',ce:[2,-2],
+  h:{1:'2x² + 8x + 8: raccogli 2 e riconosci il quadrato di un binomio. x³ + 2x² − 4x − 8: raccoglimento parziale a coppie.',2:'I fattori con la x sono (x + 2) e (x − 2).',3:'(x + 2) compare anche al quadrato: prendi l\'esponente più alto, e non dimenticare il 2.',4:'Il m.c.m. diviso 2(x + 2)² dà (x − 2); diviso (x − 2)(x + 2) dà 2(x + 2).',5:'Attenzione al meno davanti a 2(x + 2).'}}];
+const PH=['','Scomponi','C.E.','m.c.m.','Togli i denominatori','Risolvi','Accettabile?'];
+const SLOTL=['Scomposizione','C.E.','m.c.m. e denominatori','Calcoli','Soluzione e accettabilità'];
+const $=id=>document.getElementById(id);
+const show=(el,l)=>{try{if(window.katex){el.innerHTML=katex.renderToString(l,{throwOnError:false});return}}catch(e){}el.textContent=l};
+const texOf=s=>{try{return tex(parseExpr(s))}catch(e){return s}};
+const newM=i=>({ph:1,g:0,di:0,dOk:[],log:[],err:Array(i===0?9:5).fill(0),hint:[],last:null,sol:null,done:false});
+let S={pilot:'',cur:0,m:EX.map((e,i)=>newM(i)),fin:''};
+try{const s=JSON.parse(localStorage.getItem('gp-fratte')||'null');if(s&&s.m&&s.m.length===EX.length)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem('gp-fratte',JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+
+const M=()=>S.m[S.cur],E=()=>EX[S.cur];
+const grp=()=>S.cur===0?E().groups[M().g]:E();
+const slot=ph=>S.cur===0?M().g*3+ph-1:[0,0,1,2,2,3,4][ph];
+const sp=e=>e===0?1:e===1?0.5:0;
+function mScore(i){const m=S.m[i];if(!m.done)return 0;if(i===0)return m.err.reduce((a,e)=>a+sp(e)*0.5,0)+(m.err.every(e=>e===0)?0.5:0);return m.err.reduce((a,e)=>a+sp(e),0)}
+const fmt=v=>String(Math.round(v*100)/100).replace('.',',');
+const addErr=()=>{M().err[slot(M().ph)]++};
+
+function render(){
+  const m=M(),e=E(),g=grp();
+  const tot=S.m.reduce((a,_,i)=>a+mScore(i),0),all=S.m.every(x=>x.done);
+  $('tPts').textContent=fmt(tot);$('tVote').textContent=all?fmt(Math.round(tot/3*2)/2):'–';
+  const car='<svg viewBox="0 0 38 18" aria-hidden="true"><path d="M2 12 L6 8 L14 7 L18 3 L26 3 L28 7 L35 9 L36 13 L2 13 Z" fill="#e10600"/><rect x="18" y="4" width="6" height="3" fill="#cfe8ff"/><circle cx="9" cy="14" r="3.4" fill="#111"/><circle cx="29" cy="14" r="3.4" fill="#111"/></svg>';
+  $('track').innerHTML=EX.map((x,i)=>'<button data-i="'+i+'" class="'+(i===S.cur?'cur':'')+'">'+(i===S.cur?car:'')+'M'+(i+1)+'<b>'+(S.m[i].done?fmt(mScore(i)):'·')+'</b></button>').join('');
+  $('mTitle').textContent=e.t;$('mSub').textContent=S.cur===0?e.sub+' Gruppo '+g.lab+'.':'Risolvi: scomponi i denominatori, scrivi le C.E., togli i denominatori e controlla se la soluzione è accettabile.';
+  if(S.cur===0)show($('eqbox'),g.dens.map(d=>'\\frac{\\square}{'+texOf(d)+'}').join('\\quad '));else show($('eqbox'),tex(parseEq(e.eq).l)+'='+tex(parseEq(e.eq).r));
+  const phs=S.cur===0?[1,2,3]:[1,2,3,4,5,6];
+  $('steps').innerHTML=phs.map(p=>'<span class="'+(m.done||p<m.ph?'ok':p===m.ph?'on':'')+'">'+p+'. '+PH[p]+'</span>').join('');
+  const ol=$('log');ol.innerHTML='';
+  m.log.forEach(r=>{const li=document.createElement('li');li.className=r.ok?'ok':'bad';
+    li.innerHTML='<span class="m">'+(r.ok?'✓':'✗')+'</span><div><div class="lab"></div><div class="eq"></div></div>'+(r.note?'<div class="note"></div>':'');
+    li.querySelector('.lab').textContent=r.lab;show(li.querySelector('.eq'),r.tex);if(r.note)li.querySelector('.note').textContent=r.note;ol.appendChild(li)});
+  const ph=m.ph;
+  $('work').style.display=m.done||ph===6?'none':'';
+  $('choice').classList.toggle('show',!m.done&&ph===6);
+  if(ph===6&&m.sol)$('choiceQ').textContent='Hai trovato x = '+qstr(Q(BigInt(m.sol[0]),BigInt(m.sol[1])))+'. La soluzione è accettabile?';
+  $('dens').style.display=ph===1?'':'none';$('already').style.display=ph===1?'':'none';
+  if(ph===1){$('dens').innerHTML=g.dens.map((d,i)=>'<button data-d="'+i+'" class="'+(m.dOk[i]?'done':i===m.di?'act':'')+'" aria-label="Denominatore '+(i+1)+'"></button>').join('');
+    [...$('dens').children].forEach((b,i)=>show(b,(m.dOk[i]?'\\checkmark\\ ':'')+texOf(g.dens[i])))}
+  const labs={1:'Scomponi il denominatore selezionato',2:'Condizioni di esistenza: scrivi i valori esclusi, separati da virgola',3:'Minimo comune multiplo dei denominatori',4:'Equazione senza denominatori',5:'Prossimo passaggio'};
+  $('lab').textContent=labs[ph]||'';
+  const pre=$('pre');
+  if(ph===1)show(pre,texOf(g.dens[m.di])+'=');else if(ph===2)show(pre,'x\\neq');else if(ph===3)show(pre,'\\text{m.c.m.}=');else pre.textContent='';
+  $('done').classList.toggle('show',m.done);
+  if(m.done){const sc=mScore(S.cur);$('dTitle').textContent=S.cur===0?'Manche 1 completata':'Bandiera a scacchi!';$('dPts').textContent=fmt(sc)+'/5';
+    const rows=S.cur===0?EX[0].groups.flatMap((gg,gi)=>['Scomposizione','C.E.','m.c.m.'].map((l,k)=>[gg.lab+') '+l,sp(m.err[gi*3+k])*0.5,0.5])).concat([['Bonus tutto giusto',m.err.every(x=>x===0)?0.5:0,0.5]]):SLOTL.map((l,k)=>[l,sp(m.err[k]),1]);
+    $('dBars').innerHTML=rows.map(([l,v,mx])=>'<div class="bar"><span>'+l+'</span><i><u style="width:'+(v/mx*100)+'%"></u></i><span>'+fmt(v)+'</span></div>').join('');
+    $('next').textContent=S.cur<EX.length-1?'Prossima manche':'Vai al traguardo'}
+  $('final').classList.toggle('show',all);
+  if(all){$('fName').textContent=S.pilot||'Pilota senza nome';$('fPts').textContent=fmt(tot)+'/30';$('fVote').textContent='Voto: '+fmt(Math.round(tot/3*2)/2)+'/10';$('fTime').textContent=S.fin}
+}
+function preview(){const v=$('line').value.trim(),p=$('prev'),ph=M().ph;
+  if(!v){p.className='';p.textContent='';return}
+  try{if(ph===2){p.className='';show(p,parseCE(v).map(q=>'x\\neq '+(q.d===1n?String(q.n):(q.n<0n?'-':'')+'\\frac{'+(q.n<0n?-q.n:q.n)+'}{'+q.d+'}')).join(',\\ '));return}
+    const l=ph<=3?tex(parseExpr(v)):parseEq(v).tex;p.className='';show(p,l)}
+  catch(e){p.className='err';p.textContent='Anteprima: '+(MSG[e.k]||'continua a scrivere…')}}
+function msg(t,c){$('msg').textContent=t;$('msg').className=c}
+function log(lab,tx,ok,note){M().log.push({lab,tex:tx,ok,note:note||''})}
+function nextGroupOrPhase(){const m=M();
+  if(S.cur===0&&m.ph===3){if(m.g<2){m.g++;m.ph=1;m.di=0;m.dOk=[]}else finish()}else m.ph++}
+function finish(){const m=M();m.done=true;if(S.m.every(x=>x.done)){const d=new Date();S.fin='Completato il '+d.toLocaleDateString('it-IT')+' alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}}
+function advDen(){const m=M(),g=grp();m.dOk[m.di]=true;const n=g.dens.findIndex((d,i)=>!m.dOk[i]);if(n<0){m.ph=2;msg('Denominatori scomposti! Ora le condizioni di esistenza.','ok')}else{m.di=n;msg('Giusto! Passa al prossimo denominatore.','ok')}}
+function check(){
+  const m=M(),g=grp(),v=$('line').value.trim();
+  if(!v){msg('Scrivi qualcosa prima di verificare.','info');return}
+  try{
+    if(m.ph===1){const den=g.dens[m.di];const err=checkDen(v,den);
+      const a=parseExpr(v);
+      if(err){addErr();log('Scomposizione',texOf(den)+'='+tex(a),false,err);msg('Non ancora: leggi la correzione e riprova.','bad')}
+      else{log('Scomposizione',texOf(den)+'='+tex(a),true);advDen()}}
+    else if(m.ph===2){const err=checkCE(v,g.ce);const tx='\\text{C.E.: }'+parseCE(v).map(q=>'x\\neq '+qstr(q).replace('−','-')).join(',\\ ');
+      if(err){addErr();log('Condizioni di esistenza',tx,false,err);msg('Non ancora: riprova.','bad')}
+      else{log('Condizioni di esistenza',tx,true);nextGroupOrPhase();msg(m.done?'':S.cur===0&&m.ph===1?'Gruppo completato! Passa al prossimo.':'Giusto! Ora il m.c.m.','ok')}}
+    else if(m.ph===3){const err=checkLcm(v,g.lcm,g.ce);const tx='\\text{m.c.m.}='+tex(parseExpr(v));
+      if(err){addErr();log('m.c.m.',tx,false,err);msg('Non ancora: riprova.','bad')}
+      else{log('m.c.m.',tx,true);const wasLast=S.cur===0&&m.g===2;nextGroupOrPhase();msg(S.cur===0?(wasLast?'':'Gruppo completato! Passa al prossimo.'):'Giusto! Ora moltiplica tutto per il m.c.m. e togli i denominatori.','ok')}}
+    else if(m.ph===4){const r=checkNoDen(v,parseEq(g.eq),g.lcm);
+      if(r.err){addErr();log('Senza denominatori',r.N?r.N.tex:parseEq(v).tex,false,r.err);msg('Non ancora: riprova.','bad')}
+      else{log('Senza denominatori',r.N.tex,true);m.last=v;m.ph=5;
+        const f=finalSide(r.N);if(f&&reduced(f)){const q=topoly(f)[0];m.sol=[String(q.n),String(q.d)];m.ph=6;msg('','ok')}else msg('Denominatori eliminati! Ora risolvi.','ok')}}
+    else if(m.ph===5){const r=checkStep(v,m.last);
+      if(r.info){msg(r.info,'info');return}
+      if(r.err){addErr();log('Calcoli',r.N?r.N.tex:v,false,r.err);msg('Passaggio sbagliato: correggi e riprova.','bad')}
+      else if(r.simp){log('Calcoli',r.N.tex,true,'Giusto, ma semplifica la frazione.');m.last=v;msg('Semplifica la frazione per finire.','info')}
+      else{log('Calcoli',r.N.tex,true);m.last=v;if(r.final){m.sol=[String(r.sol.n),String(r.sol.d)];m.ph=6;msg('','ok')}else msg('Giusto! Vai avanti.','ok')}}
+  }catch(e){msg(MSG[e&&e.k]||'Non riesco a leggere la riga.','bad');return}
+  $('line').value='';$('hint').textContent='';preview();save();render()}
+function already(){const m=M(),g=grp(),den=g.dens[m.di];
+  if(needsF(topoly(parseExpr(den)))){addErr();log('Scomposizione',texOf(den),false,'Non è ancora scomposto: si può scomporre ancora.');msg('Non ancora: guarda bene questo denominatore.','bad')}
+  else{log('Scomposizione',texOf(den)+'\\ \\text{(già scomposto)}',true);advDen()}
+  save();render()}
+function choose(acc){const m=M(),g=grp(),sol=Q(BigInt(m.sol[0]),BigInt(m.sol[1]));const ok=!inSet(sol,g.ce.map(v=>Q(v)));
+  if(acc===ok){log('Accettabilità','x='+qstr(sol).replace('−','-')+(ok?'\\ \\text{accettabile}':'\\ \\text{non accettabile: impossibile}'),true);$('msg2').textContent='';finish()}
+  else{m.err[4]++;$('msg2').textContent=acc?'Guarda le C.E.: x = '+qstr(sol)+' è proprio uno dei valori esclusi!':'x = '+qstr(sol)+' non è tra i valori esclusi dalle C.E.: controlla di nuovo.'}
+  save();render()}
+function load(i){S.cur=i;$('line').value='';$('hint').textContent='';$('msg2').textContent='';msg('','');preview();save();render()}
+function ins(k){const el=$('line');const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;
+  if(k==='⌫'){if(a!==b)el.value=el.value.slice(0,a)+el.value.slice(b);else if(a>0){el.value=el.value.slice(0,a-1)+el.value.slice(a);el.setSelectionRange(a-1,a-1)}}
+  else if(k==='C')el.value='';
+  else{const s=k==='x²'?'x^2':k;el.value=el.value.slice(0,a)+s+el.value.slice(b);el.setSelectionRange(a+s.length,a+s.length)}
+  preview()}
+const KEYS=['7','8','9','(',')','⌫','4','5','6','x','x²','^','1','2','3','+','−','/','0',',','·','=','±','C'];
+$('pad').innerHTML=KEYS.map(k=>'<button type="button" data-k="'+k+'" class="'+(k==='x'||k==='x²'?'x':'')+'" aria-label="'+(k==='⌫'?'Cancella':k==='C'?'Svuota':k)+'">'+k+'</button>').join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ins(b.dataset.k)});
+$('line').addEventListener('input',preview);
+$('line').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
+$('check').addEventListener('click',check);
+$('already').addEventListener('click',already);
+$('dens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.d;if(M().dOk[i])return;M().di=i;save();render()});
+$('hintBtn').addEventListener('click',()=>{const m=M(),s=slot(m.ph);const h=E().h[Math.min(m.ph,5)];$('hint').textContent=h;
+  const key=(S.cur===0?m.g+'-':'')+m.ph;if(!m.hint.includes(key)){m.hint.push(key);m.err[s]++}save();render()});
+$('kbd').addEventListener('click',()=>{const el=$('line');el.inputMode=el.inputMode==='none'?'text':'none';$('kbd').textContent=el.inputMode==='none'?'Tastiera':'Tastierino';el.blur();el.focus()});
+$('yes').addEventListener('click',()=>choose(true));
+$('no').addEventListener('click',()=>choose(false));
+$('next').addEventListener('click',()=>{if(S.cur<EX.length-1)load(S.cur+1);else{$('final').scrollIntoView({behavior:'smooth'})}});
+$('again').addEventListener('click',()=>{S.m[S.cur]=newM(S.cur);S.fin='';load(S.cur)});
+$('track').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)});
+$('pilot').addEventListener('input',e=>{S.pilot=e.target.value;save();render()});
+const start=()=>{$('pilot').value=S.pilot||'';render();preview()};
+window.claude?.hot?.ready?window.claude.hot.ready(d=>{if(d&&d.m&&d.m.length===EX.length)S=d;start()}):start();
+}
+</script>
+</body>
+</html>

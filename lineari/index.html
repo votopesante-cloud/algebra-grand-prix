@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equazioni passo passo</title>
+<meta name="claude:search" content="Prototipo di gioco didattico di matematica: lo studente risolve equazioni lineari di primo grado scrivendo ogni passaggio, e il sistema controlla riga per riga se il passaggio è corretto, indicando dove e perché c'è un errore. Ha punti, serie di passaggi giusti, medaglie e un voto finale in decimi. L'aspetto è un foglio di quaderno a quadretti con inchiostro blu e penna rossa della correzione.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1d3fbf,#0c1430);--paper:light-dark(#ffffff,#121c3a);--grid:light-dark(#dbe6fb,#1c2a52);--ink:light-dark(#14213d,#e8eefc);--blue:light-dark(#1d3fbf,#8fb0ff);--red:light-dark(#d62828,#ff6b6b);--ok:light-dark(#1f8a4c,#5fd394);--hi:#ffd43b;--soft:light-dark(#5b6785,#9aa8cc);--key:light-dark(#eef3ff,#1a2650)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{color:#fff;padding:18px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(30px,5vw,46px);font-weight:800}
+header p{margin:4px 0 0;opacity:.85}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 14px;text-align:center;min-width:84px}
+.stat b{display:block;font:800 26px/1.1 "Baloo 2",sans-serif}
+.stat span{font-size:13px;opacity:.9}
+.stat.pts b{color:var(--hi)}
+</style>
+<header>
+  <div>
+    <h1>Equazioni passo passo</h1>
+    <p>Scrivi un passaggio per riga: il sistema controlla ognuno.</p>
+  </div>
+  <div class="stats">
+    <div class="stat pts"><b id="sPts">0</b><span>punti</span></div>
+    <div class="stat"><b id="sStreak">0</b><span>serie</span></div>
+    <div class="stat"><b id="sLvl">1</b><span>livello</span></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border-radius:18px;padding:20px clamp(14px,3vw,32px) 24px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{background:var(--key);color:var(--blue);font-weight:800;border-radius:99px;padding:4px 12px;font-size:14px}
+.task{font-size:clamp(22px,4vw,32px);color:var(--ink);margin:14px 0 6px;overflow-x:auto;padding:6px 0}
+.task small{display:block;font-size:15px;color:var(--soft);font-weight:600}
+ol#steps{list-style:none;margin:8px 0 0;padding:0}
+#steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px dashed var(--grid);align-items:start}
+#steps .m{font:800 20px/1.6 "Baloo 2",sans-serif;text-align:center}
+#steps .eq{font-size:21px;color:var(--blue);overflow-x:auto}
+#steps li.ok .m{color:var(--ok)}
+#steps li.bad .m{color:var(--red)}
+#steps li.bad .eq{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--red)}
+#steps .note{grid-column:2;color:var(--red);font-weight:700;font-size:15px}
+#steps li.ok .note{color:var(--ok)}
+.empty{color:var(--soft);padding:10px 0}
+</style>
+<main>
+<section class="sheet" aria-label="Esercizio">
+  <div class="top">
+    <span class="chip" id="exLabel">Esercizio 1 di 6</span>
+    <span class="chip" id="exKind">Base</span>
+  </div>
+  <div class="task"><small>Risolvi l'equazione</small><div id="task"></div></div>
+  <ol id="steps"></ol>
+
+<style>
+.write{margin-top:14px;background:var(--paper);border:2px solid var(--blue);border-radius:14px;padding:10px 12px}
+.write label{font-size:14px;color:var(--soft);font-weight:700}
+#line{width:100%;font:600 20px/1.4 Nunito,sans-serif;border:0;background:transparent;color:var(--ink);padding:6px 0;outline:none}
+#prev{min-height:34px;font-size:20px;color:var(--blue);overflow-x:auto}
+#prev.err{color:var(--soft);font-size:15px}
+#msg{min-height:24px;font-weight:700;margin:8px 2px 0}
+#msg.bad{color:var(--red)}#msg.ok{color:var(--ok)}#msg.info{color:var(--soft)}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.pad button{min-height:48px;border:0;border-radius:12px;background:var(--key);color:var(--ink);font:800 21px/1 "Baloo 2",sans-serif}
+.pad button.x{color:var(--blue)}
+.pad button.op{color:var(--red)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.acts button{min-height:48px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--blue);background:transparent;color:var(--blue)}
+.acts button.main{background:var(--blue);color:var(--paper);flex:1 1 200px}
+#hint{margin-top:10px;background:color-mix(in srgb,var(--hi) 35%,transparent);border-radius:10px;padding:8px 12px;font-weight:700}
+#hint:empty{display:none}
+</style>
+  <div id="writer">
+    <div class="write">
+      <label for="line">Prossimo passaggio</label>
+      <input id="line" autocomplete="off" spellcheck="false" inputmode="none" placeholder="es. 3x = 20 − 5">
+      <div id="prev" aria-live="polite"></div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="pad" id="pad"></div>
+    <div class="acts">
+      <button class="main" id="check">Verifica passaggio</button>
+      <button id="hintBtn">Suggerimento (−3)</button>
+      <button id="kbd">Tastiera</button>
+    </div>
+    <div id="hint"></div>
+  </div>
+
+<style>
+#done{display:none;margin-top:16px;border:3px solid var(--ok);border-radius:16px;padding:16px;background:var(--paper)}
+#done.show{display:block}
+#done h2{font-size:34px;color:var(--ok)}
+.grade{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.grade b{font:800 64px/1 "Baloo 2",sans-serif;color:var(--red)}
+.grade div{color:var(--soft);font-weight:700}
+</style>
+  <div id="done" aria-live="polite">
+    <h2>Risolta!</h2>
+    <div class="grade"><b id="vote">10</b><div id="doneTxt"></div></div>
+    <div class="acts"><button class="main" id="next">Prossimo esercizio</button><button id="again">Rifalla</button></div>
+  </div>
+</section>
+
+<style>
+aside{display:grid;gap:16px}
+.card{background:var(--paper);border-radius:18px;padding:16px 18px}
+.card h3{font-size:22px;margin-bottom:8px;color:var(--blue)}
+.track{display:grid;gap:6px}
+.track button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;border:0;border-radius:10px;background:var(--key);color:var(--ink);padding:0 12px;font-weight:700;text-align:left}
+.track button.cur{outline:2px solid var(--blue)}
+.track em{font-style:normal;font-weight:800;color:var(--red)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{border-radius:99px;padding:6px 12px;font-size:14px;font-weight:800;background:var(--key);color:var(--soft)}
+.badge.on{background:var(--hi);color:#14213d}
+.how{margin:0;padding-left:18px;color:var(--ink)}
+.how li{margin:4px 0}
+.small{font-size:13px;color:var(--soft);margin-top:8px}
+</style>
+<aside>
+  <div class="card"><h3>Esercizi</h3><div class="track" id="track"></div></div>
+  <div class="card"><h3>Medaglie</h3><div class="badges" id="badges"></div></div>
+  <div class="card">
+    <h3>Come funziona</h3>
+    <ul class="how">
+      <li>+10 punti per ogni passaggio giusto, +5 in più da 3 di fila.</li>
+      <li>Un passaggio sbagliato viene segnato in rosso e va corretto.</li>
+      <li>Voto: 10, meno 1 per ogni errore e mezzo punto per ogni suggerimento.</li>
+    </ul>
+    <p class="small">Prototipo: inserimento da tastierino, la scrittura a mano verrà dopo.</p>
+  </div>
+</aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+//CORE-START
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const R=(n,d=1)=>{if(d===0)throw{k:'div0'};if(d<0){n=-n;d=-d}const g=gcd(n,d);return{n:n/g,d:d/g}};
+const rad=(a,b)=>R(a.n*b.d+b.n*a.d,a.d*b.d), rsub=(a,b)=>R(a.n*b.d-b.n*a.d,a.d*b.d),
+  rmul=(a,b)=>R(a.n*b.n,a.d*b.d), rdiv=(a,b)=>{if(b.n===0)throw{k:'div0'};return R(a.n*b.d,a.d*b.n)},
+  rz=a=>a.n===0, req=(a,b)=>a.n===b.n&&a.d===b.d, rneg=a=>R(-a.n,a.d);
+const rtex=a=>a.d===1?String(a.n):(a.n<0?'-':'')+'\\frac{'+Math.abs(a.n)+'}{'+a.d+'}';
+const L=(a,b)=>({a,b});
+const ladd=(p,q)=>L(rad(p.a,q.a),rad(p.b,q.b)), lsub=(p,q)=>L(rsub(p.a,q.a),rsub(p.b,q.b));
+const lmul=(p,q)=>{if(!rz(p.a)&&!rz(q.a))throw{k:'nonlin'};return L(rad(rmul(p.a,q.b),rmul(q.a,p.b)),rmul(p.b,q.b))};
+const ldiv=(p,q)=>{if(!rz(q.a))throw{k:'xden'};return L(rdiv(p.a,q.b),rdiv(p.b,q.b))};
+
+function tokens(s){
+  s=s.replace(/[·×*]/g,'*').replace(/[:÷]/g,'/').replace(/[−–]/g,'-').replace(/X/g,'x').replace(/\s+/g,'');
+  const t=[];let i=0;
+  while(i<s.length){const c=s[i];
+    if(/[0-9]/.test(c)){let j=i;while(j<s.length&&/[0-9]/.test(s[j]))j++;
+      if((s[j]===','||s[j]==='.')&&/[0-9]/.test(s[j+1]||'')){j++;while(j<s.length&&/[0-9]/.test(s[j]))j++}
+      t.push({k:'n',v:s.slice(i,j).replace('.',',')});i=j;continue}
+    if('x+-*/()='.includes(c)){t.push({k:c});i++;continue}
+    throw{k:'char',c}}
+  return t}
+function parseSide(t){let p=0;const pk=()=>t[p]&&t[p].k;
+  const prim=()=>{const k=pk();
+    if(k==='n'){const raw=t[p++].v;const [i,f='']=raw.split(',');return{t:'num',raw,v:R(parseInt(i+f,10),10**f.length)}}
+    if(k==='x'){p++;return{t:'x'}}
+    if(k==='('){p++;const e=expr();if(pk()!==')')throw{k:'par'};p++;return{t:'par',e}}
+    throw{k:'syn'}};
+  const un=()=>{if(pk()==='-'){p++;return{t:'neg',e:un()}}if(pk()==='+'){p++;return un()}return prim()};
+  const term=()=>{let l=un();
+    for(;;){const k=pk();
+      if(k==='*'||k==='/'){p++;const r=un();l={t:k==='*'?'mul':'div',l,r}}
+      else if(k==='x'||k==='('||k==='n'){const r=prim();l={t:'mul',l,r,imp:1}}
+      else return l}};
+  const expr=()=>{let l=term();while(pk()==='+'||pk()==='-'){const k=t[p++].k;const r=term();l={t:k==='+'?'add':'sub',l,r}}return l};
+  if(!t.length)throw{k:'emptyside'};
+  const e=expr();if(p<t.length)throw{k:t[p].k===')'?'par':'syn'};return e}
+function ev(n){switch(n.t){
+  case'num':return L(R(0),n.v);case'x':return L(R(1),R(0));case'par':return ev(n.e);
+  case'neg':return lsub(L(R(0),R(0)),ev(n.e));case'add':return ladd(ev(n.l),ev(n.r));
+  case'sub':return lsub(ev(n.l),ev(n.r));case'mul':return lmul(ev(n.l),ev(n.r));case'div':return ldiv(ev(n.l),ev(n.r))}}
+const strip=n=>n.t==='par'?n.e:n;
+function tex(n){switch(n.t){
+  case'num':return n.raw.replace(',','{,}');case'x':return'x';case'par':return'\\left('+tex(n.e)+'\\right)';
+  case'neg':return'-'+tex(n.e);case'add':return tex(n.l)+'+'+tex(n.r);case'sub':return tex(n.l)+'-'+tex(n.r);
+  case'mul':return tex(n.l)+(n.imp&&!(n.r.t==='num'&&n.l.t!=='par')?'':'\\cdot ')+tex(n.r);
+  case'div':return'\\frac{'+tex(strip(n.l))+'}{'+tex(strip(n.r))+'}'}}
+const has=(n,f)=>!!n&&(f(n)||['e','l','r'].some(k=>n[k]&&has(n[k],f)));
+function parseEq(s){
+  const t=tokens(s);const eqs=t.filter(x=>x.k==='=').length;
+  if(eqs===0)throw{k:'noeq'};if(eqs>1)throw{k:'manyeq'};
+  const i=t.findIndex(x=>x.k==='=');
+  const l=parseSide(t.slice(0,i)),r=parseSide(t.slice(i+1));
+  const lv=ev(l),rv=ev(r),d=lsub(lv,rv);
+  let kind,sol=null;
+  if(!rz(d.a)){kind='one';sol=rdiv(rneg(d.b),d.a)}else kind=rz(d.b)?'all':'none';
+  return{l,r,lv,rv,d,kind,sol,tex:tex(l)+'='+tex(r),src:s}}
+const same=(p,q)=>p.kind===q.kind&&(p.kind!=='one'||req(p.sol,q.sol));
+const leq=(p,q)=>req(p.a,q.a)&&req(p.b,q.b);
+const isNum=n=>n.t==='num'||(n.t==='neg'&&isNum(n.e))||(n.t==='div'&&isNum(strip(n.l))&&isNum(strip(n.r)))||(n.t==='par'&&isNum(n.e));
+const isRed=n=>{n=strip(n);if(n.t==='neg')return isRed(n.e);if(n.t==='num')return true;if(n.t==='div'){let a=strip(n.l);const b=strip(n.r);if(a.t==='neg')a=strip(a.e);if(a.t==='num'&&b.t==='num'&&!a.raw.includes(',')&&!b.raw.includes(',')){const p=+a.raw,q=+b.raw;return q!==1&&gcd(p,q)===1}}return false};
+const isFinal=q=>q.kind==='one'&&((q.l.t==='x'&&isNum(q.r))||(q.r.t==='x'&&isNum(q.l)));
+const MSG={div0:'Non si può dividere per zero.',nonlin:'Così compare x per x: non è più di primo grado. Controlla le moltiplicazioni.',
+  xden:'Qui non serve mettere la x al denominatore.',char:'C\'è un simbolo che non riconosco.',par:'Controlla le parentesi: ne manca una o ce n\'è una di troppo.',
+  syn:'La riga non è scritta bene: controlla i segni vicini tra loro.',emptyside:'Manca un membro: scrivi qualcosa sia a sinistra sia a destra dell\'uguale.',
+  noeq:'Ogni passaggio è un\'equazione: manca il segno =.',manyeq:'Scrivi un solo segno = per riga.'};
+function diagnose(P,N){
+  if(N.kind!=='one'&&P.kind==='one')return rz(N.d.a)?'Sono sparite le x: hai perso o sommato male un termine con la x.':'Controlla i termini con la x.';
+  const pFinal=P.lv.b.n===0&&rz(P.rv.a)&&!rz(P.lv.a)&&!(req(P.lv.a,R(1)));
+  if(pFinal&&N.kind==='one'){
+    const a=P.lv.a,b=P.rv.b;
+    if(req(N.sol,rmul(a,b)))return'Per togliere il coefficiente della x devi dividere entrambi i membri, non moltiplicare.';
+    if(req(N.sol,rsub(b,a)))return'Il numero davanti alla x non si toglie sottraendo: si dividono entrambi i membri per quel numero.';
+    if(req(N.sol,rdiv(a,b)))return'Hai diviso al contrario: è il termine noto che va diviso per il coefficiente della x.';
+  }
+  if(N.kind==='one'&&req(N.sol,rneg(P.sol)))return'Sembra un errore di segno: un termine che passa dall\'altra parte dell\'uguale cambia segno.';
+  const pPar=has(P.l,n=>n.t==='par')||has(P.r,n=>n.t==='par'),nPar=has(N.l,n=>n.t==='par')||has(N.r,n=>n.t==='par');
+  if(pPar&&!nPar)return'Controlla la proprietà distributiva: il numero davanti alla parentesi moltiplica ogni termine, e un meno davanti cambia tutti i segni.';
+  const pFr=has(P.l,n=>n.t==='div')||has(P.r,n=>n.t==='div'),nFr=has(N.l,n=>n.t==='div')||has(N.r,n=>n.t==='div');
+  if(pFr&&!nFr)return'Quando togli i denominatori, moltiplica tutti i termini per il m.c.m., anche quelli senza frazione.';
+  if(leq(N.lv,P.lv))return'Il membro di sinistra va bene: l\'errore è a destra dell\'uguale.';
+  if(leq(N.rv,P.rv))return'Il membro di destra va bene: l\'errore è a sinistra dell\'uguale.';
+  if(N.kind==='one'&&req(N.d.a,P.d.a))return'I termini con la x tornano: ricontrolla i termini noti (i numeri senza x).';
+  if(N.kind==='one'&&req(N.d.b,P.d.b))return'I numeri senza x tornano: ricontrolla i termini con la x.';
+  return'Questo passaggio non è equivalente al precedente: ricontrolla i calcoli.'}
+//CORE-END
+
+const EX=[
+  {s:'3x+5=20',k:'Base',h:['Porta il +5 a destra: cambia segno e diventa −5.','Ora dividi entrambi i membri per 3.']},
+  {s:'7x-4=3x+12',k:'Base',h:['Porta le x a sinistra e i numeri a destra, cambiando segno a chi attraversa l\'uguale.','Somma i termini simili: 7x − 3x e 12 + 4.','Dividi entrambi i membri per il coefficiente della x.']},
+  {s:'2(x-3)+4=x+5',k:'Parentesi',h:['Comincia dalla proprietà distributiva: 2 moltiplica sia x sia −3.','Ora porta le x a sinistra e i numeri a destra.']},
+  {s:'5-2(x+1)=3(x-4)-5',k:'Parentesi',h:['Attenzione al −2: moltiplica x e +1, e cambia il segno a entrambi.','Svolgi anche 3(x − 4), poi somma i termini simili in ogni membro.','Porta le x da una parte e i numeri dall\'altra, poi dividi.']},
+  {s:'x/2+x/3=5',k:'Frazioni',h:['Il m.c.m. tra 2 e 3 è 6: moltiplica ogni termine per 6, anche il 5.','Semplifica: 6·x/2 = 3x e 6·x/3 = 2x.']},
+  {s:'(x+1)/3-(x-2)/4=1',k:'Frazioni',h:['Il m.c.m. tra 3 e 4 è 12: moltiplica tutto per 12.','Ottieni 4(x+1) − 3(x−2) = 12: attenzione al meno davanti al 3.','Svolgi le parentesi e porta i numeri a destra.']}];
+const BADGES=[['first','Prima risolta'],['clean','Zero errori'],['streak5','Serie di 5'],['frac','Re delle frazioni'],['all','Tutte e 6']];
+const $=id=>document.getElementById(id);
+const show=(el,latex)=>{try{if(window.katex){el.innerHTML=katex.renderToString(latex,{throwOnError:false});return}}catch(e){}el.textContent=latex};
+
+let S={pts:0,streak:0,cur:0,res:{},badges:{},steps:[],err:0,hints:0,gain:0};
+try{const s=JSON.parse(localStorage.getItem('eq1-state')||'null');if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('eq1-state',JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+
+const ex=()=>EX[S.cur], base=()=>parseEq(ex().s);
+function lastValid(){const ok=S.steps.filter(s=>s.ok);return ok.length?parseEq(ok[ok.length-1].src):base()}
+
+function render(){
+  $('sPts').textContent=S.pts;$('sStreak').textContent=S.streak;$('sLvl').textContent=1+Math.floor(S.pts/100);
+  $('exLabel').textContent='Esercizio '+(S.cur+1)+' di '+EX.length;$('exKind').textContent=ex().k;
+  show($('task'),base().tex);
+  const ol=$('steps');
+  ol.innerHTML=S.steps.length?'':'<li class="empty" style="display:block">Il primo passaggio parte dall\'equazione qui sopra.</li>';
+  S.steps.forEach(s=>{const li=document.createElement('li');li.className=s.ok?'ok':'bad';
+    li.innerHTML='<span class="m">'+(s.ok?'✓':'✗')+'</span><div class="eq"></div>'+(s.note?'<div class="note"></div>':'');
+    show(li.querySelector('.eq'),s.tex);if(s.note)li.querySelector('.note').textContent=s.note;ol.appendChild(li)});
+  const done=S.res[S.cur]&&S.res[S.cur].done&&S.steps.some(s=>s.final);
+  $('writer').style.display=done?'none':'';$('done').classList.toggle('show',!!done);
+  if(done){const r=S.res[S.cur];$('vote').textContent=String(r.vote).replace('.',',');
+    $('doneTxt').innerHTML='';const d=$('doneTxt');
+    d.append('Errori: '+r.err+' · Suggerimenti: '+r.hints);d.appendChild(document.createElement('br'));d.append('+'+r.gain+' punti in questo esercizio');
+    $('next').textContent=S.cur<EX.length-1?'Prossimo esercizio':'Ricomincia dal primo'}
+  $('track').innerHTML=EX.map((e,i)=>'<button data-i="'+i+'" class="'+(i===S.cur?'cur':'')+'"><span>'+(i+1)+'. '+e.k+'</span><em>'+(S.res[i]&&S.res[i].done?String(S.res[i].vote).replace('.',','):'')+'</em></button>').join('');
+  $('badges').innerHTML=BADGES.map(([k,t])=>'<span class="badge'+(S.badges[k]?' on':'')+'">'+t+'</span>').join('');
+}
+function preview(){const v=$('line').value.trim(),p=$('prev');
+  if(!v){p.className='';p.textContent='';return}
+  try{const q=parseEq(v);p.className='';show(p,q.tex)}catch(e){p.className='err';p.textContent='Anteprima: '+(MSG[e.k]||'continua a scrivere…')}}
+function msg(t,c){const m=$('msg');m.textContent=t;m.className=c}
+function check(){
+  const v=$('line').value.trim();if(!v){msg('Scrivi un passaggio prima di verificarlo.','info');return}
+  let N;try{N=parseEq(v)}catch(e){msg(MSG[e.k]||'Non riesco a leggere la riga.','bad');return}
+  const P=lastValid();
+  if(N.tex===P.tex){msg('È uguale alla riga precedente: fai almeno un passaggio.','info');return}
+  if(!same(P,N)){
+    const note=diagnose(P,N);S.err++;S.streak=0;S.steps.push({src:v,tex:N.tex,ok:false,note});msg('Passaggio sbagliato: correggi e riprova.','bad');save();render();return}
+  let g=10;S.streak++;if(S.streak>=3)g+=5;if(S.streak>=5)S.badges.streak5=1;
+  if(isFinal(N)&&!isRed(N.l.t==='x'?N.r:N.l)){S.streak++;S.steps.push({src:v,tex:N.tex,ok:true,note:'Giusto, ma semplifica la frazione per finire.'});$('line').value='';preview();msg('Semplifica la frazione per chiudere l\'esercizio.','info');save();render();return}
+  const fin=isFinal(N);
+  if(fin){const vote=Math.max(3,Math.round((10-S.err-S.hints*0.5)*2)/2);g+=20+(S.err===0?15:0);
+    S.res[S.cur]={done:1,vote,err:S.err,hints:S.hints,gain:0};S.badges.first=1;if(S.err===0)S.badges.clean=1;
+    if(ex().k==='Frazioni'&&EX.every((e,i)=>e.k!=='Frazioni'||(S.res[i]&&S.res[i].done)))S.badges.frac=1;
+    if(EX.every((e,i)=>S.res[i]&&S.res[i].done))S.badges.all=1;}
+  S.pts+=g;S.gain+=g;if(fin)S.res[S.cur].gain=S.gain;S.steps.push({src:v,tex:N.tex,ok:true,final:fin,note:fin?'':'+'+g+' punti'});
+  $('line').value='';preview();msg(fin?'':'Giusto! Vai avanti.','ok');$('hint').textContent='';save();render()}
+function load(i){S.cur=i;S.steps=[];S.err=0;S.hints=0;S.gain=0;$('line').value='';$('hint').textContent='';preview();msg('','');save();render()}
+function ins(k){const el=$('line');
+  if(k==='⌫'){const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;
+    if(a!==b)el.value=el.value.slice(0,a)+el.value.slice(b);else if(a>0){el.value=el.value.slice(0,a-1)+el.value.slice(a);el.setSelectionRange(a-1,a-1)}}
+  else if(k==='C'){el.value=''}
+  else{const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.value=el.value.slice(0,a)+k+el.value.slice(b);el.setSelectionRange(a+k.length,a+k.length)}
+  preview()}
+const KEYS=['7','8','9','(',')','4','5','6','x','/','1','2','3','+','−','0',',','=','·','⌫'];
+$('pad').innerHTML=KEYS.map(k=>'<button type="button" data-k="'+k+'" class="'+(k==='x'?'x':'+−·/='.includes(k)?'op':'')+'" aria-label="'+(k==='⌫'?'Cancella':k)+'">'+k+'</button>').join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ins(b.dataset.k)});
+$('line').addEventListener('input',preview);
+$('line').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
+$('check').addEventListener('click',check);
+$('kbd').addEventListener('click',()=>{const el=$('line');el.inputMode=el.inputMode==='none'?'text':'none';$('kbd').textContent=el.inputMode==='none'?'Tastiera':'Tastierino';el.blur();el.focus()});
+$('hintBtn').addEventListener('click',()=>{const h=ex().h;const i=Math.min(S.hints,h.length-1);$('hint').textContent=h[i];S.hints++;S.pts=Math.max(0,S.pts-3);S.gain-=3;save();render()});
+$('next').addEventListener('click',()=>load((S.cur+1)%EX.length));
+$('again').addEventListener('click',()=>load(S.cur));
+$('track').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)});
+const start=()=>{render();preview()};
+window.claude?.hot?.ready?window.claude.hot.ready(d=>{if(d&&d.steps)S=Object.assign(S,d);start()}):start();
+}
+</script>
+</body>
+</html>
